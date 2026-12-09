@@ -1,40 +1,39 @@
 package uk.ac.westminster.products_api;
 
 import org.springframework.stereotype.Service;
+import uk.ac.westminster.products_api.exception.ProductNotFoundException;
+import uk.ac.westminster.products_api.repository.ProductRepository;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ProductService {
-    private List<Product> products = new ArrayList<>();
-    private Long nextId = 1L;
-    public ProductService() {
-// Note: no new Product(...) anywhere — it is abstract now.
-        products.add(new DigitalProduct(
-                nextId++, "Clean Code (E-book)", 29.99,
-                "/downloads/clean-code.pdf", 4.2));
-        products.add(new PhysicalProduct(
-                nextId++, "27-inch Monitor", 249.99,
-                5.4, "61cm x 41cm x 18cm"));
+    // Declared as the INTERFACE. This class never names
+    // InMemoryProductRepository, and never finds out which
+    // implementation it was given.
+    private final ProductRepository repository;
+
+    public ProductService(ProductRepository repository) {
+        this.repository = repository;
     }
-    public List<Product> getAllProducts() {
-        return products;
+
+    public List<Product> findAll() {
+        return repository.findAll();
     }
-    public List<String> getAllSummaries() {
-        List<String> summaries = new ArrayList<>();
-        for (Product p : products) {
-// One line. No instanceof, no casts, no type names.
-            summaries.add(p.getSummary());
-        }
-        return summaries;
+
+    // The service decides that "not found" is an exception;
+    // Activity 3's handler decides that it means HTTP 404.
+    public Product findById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     public Product addProduct(Product product) {
-        product.setId(nextId++);
-        products.add(product);
-        return product;
+        return repository.save(product);
     }
 
+    public void deleteProduct(Long id) {
+        findById(id); // throws 404 if it is not there
+        repository.delete(id);
+    }
 }
